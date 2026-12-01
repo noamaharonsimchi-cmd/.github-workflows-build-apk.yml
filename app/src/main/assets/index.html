@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>תזונה יומית</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1d2a26;--mu:#6b7873;--ac:#1f7a5c;--bd:#e3dfd6;--bad:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15201c;--card:#1e2b26;--tx:#eaf1ee;--mu:#9bb0a8;--ac:#4cc29a;--bd:#2f4039;--bad:#ff7a6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15201c;--card:#1e2b26;--tx:#eaf1ee;--mu:#9bb0a8;--ac:#4cc29a;--bd:#2f4039;--bad:#ff7a6b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,"Segoe UI",Arial,sans-serif;max-width:640px;margin-inline:auto;padding:10px 12px 40px}
+input,select,button{font:inherit;color:inherit}input{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;min-width:0}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer}button.g{background:transparent;color:var(--ac);border:1px solid var(--ac)}button.x{background:transparent;color:var(--bad);padding:2px 8px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd)}.tabs button.on{background:var(--ac);color:#fff}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px 0}
+.add{display:flex;gap:6px;margin:10px 0}.add input{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.cat{position:relative;overflow:hidden;background:var(--card);border:2px solid var(--bd);border-radius:14px;padding:10px;cursor:pointer;text-align:center}
+.cat.on{border-color:var(--c)}.cat .big{font-size:30px;font-weight:700;color:var(--c)}.cat small{color:var(--mu)}.cat i{position:absolute;bottom:0;right:0;height:4px;background:var(--c)}
+.e{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--bd)}.e:last-child{border:0}.e span{flex:1}
+.chip{font-size:12px;border-radius:20px;padding:1px 8px;color:#fff;margin-inline-start:3px}
+.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden}.bar div{height:100%;background:var(--ac)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mu{color:var(--mu);font-size:14px}h3{margin:0 0 6px;font-size:17px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}.fg label{font-size:12px;color:var(--mu);display:flex;flex-direction:column;gap:2px}
+.ov{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:14px;z-index:9}.ov .card{max-width:480px;width:100%;max-height:90%;overflow:auto}
+details{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin:8px 0}summary{cursor:pointer}
+</style></head><body>
+<div class="tabs" id="tabs"></div><div id="app"></div><div id="mdl"></div>
+<script>
+const CATS=[['c','פחמימה'],['h','חלבון גבינה'],['m','חלבון בשר'],['f','שומן'],['r','פרי']];
+const COL={c:'#d98c2b',h:'#3b82c4',m:'#c0504d',f:'#8e7a1f',r:'#7b4fb3'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),r2=x=>Math.round(x*100)/100;
+// ---- נתוני התחלה מתוך העמודים שצילמת (ניתן לעריכה בלשונית "מאכלים") ----
+// פורמט: שם:כמות_למנה:מילים_נוספות
+const SEED={
+c:'פיתה קלה;לחם רגיל פרוסה;לחם קל פרוסות:2;מצה קלה;מצה:0.5;פתית:4;קרקרים דגנים:3;פריכיות אורז:3;לחמית קרקר זהב:2;פריכיות ביס:10;טוסטונים מלבניים:6;עלה פילו:0.5;עלי סיגר:2;דפי לזניה:2;טורטיה גדולה:0.5;דפי אורז קטן:2;לחמנייה קלה;אורז כוס:0.5:פסטה בורגול קוסקוס קינואה גריסים תירס;קטניות מבושלות כוס:0.5:חומוס שעועית אפונה עדשים פול;תפוח אדמה;בטטה:0.5;תירס קל כוס:0.75;פירה כוס:0.5;ערמונים:7;קורנפלקס כוס:0.75:ברנפלקס קראנצים;גרנולה כפות:2;קמח כפות:2;שיבולת שועל כפות:2;קורנפלור כפות:2;פירורי לחם כפות:2;דלורית:0.5;אפונה ירוקה כוס:0.5;סלק;ארטישוק תחתיות:8',
+h:'קוטג 5% כפות:2:גבינה לבנה;גבינה מותכת משולשים:2;גבינה קשה 5% גרם:60:צפתית בולגרית;גבינה צהובה 9%;גבינה צהובה 5%:2;גבינה צהובה 22%;ממרח טופו כפות:2;עמק ביס:2;חלב 1% כוס;ביצה;יוגורט 0%;יוגורט 1.5%;שוקו 0%;משקה בוקר 0%;גלידה דיאט כוס;שלגון דיאט;מיני טילון;רול סושי:8;סרדינים גרם:50;שבבי סויה גרם:25',
+m:'חזה עוף גרם:100;רבע עוף;בקר ללא שומן גרם:100:עגל פילה;שוקי עוף:3;שווארמה הודו גרם:150;קציצות בקר:3;שיפודי עוף:2:פרגית;כדורי בשר עוף הודו:3;דג מבושל גרם:150:סלמון טונה מקרל הליבוט;טונה במים קופסא:1.5;פלאפל אפוי:6;קטניות כוס:1.5:אפונה עדשים חומוס קינואה',
+f:'שמן כפית:1:טחינה;זיתים קטנים:6;זיתים גדולים:2;שומשום כף;צנוברים כף;זרעי פשתן כף;קוקוס טחון כף;נבט חיטה כף;קרם קוקוס כף;שמנת חמוצה 15% כפות:2;חמאה כפית;שקדים:7;פקאנים:3;אגוזי מלך:3;בוטנים:10;גרעיני חמנייה כף;פיסטוק:10;קשיו:4;אגוזי לוז:5;אגוזי ברזיל:2;רוטב לייט כפות:3;רוטב רגיל כף:1.5;סלט חצילים במיונז כף;חמאת בוטנים כפית;טחינה גולמית כפית;טחינה מוכנה כף;מיונז כפית;מיוקל כף;אבוקדו כף;חלווה גרם:10;בננה צ׳יפס:7',
+r:'אבטיח כוס;אגס;אננס טבעי פרוסות:2;אפרסמון;אפרסק;אשכולית:0.5;אוכמניות כוס;בננה קטנה;גויאבה;דובדבנים כוס;חבוש;ליצי טרי:2;מיץ טבעי כוס:0.5;מלון כוס;מנגו:0.5;משמש:3;נקטרינה;סברס:2;ענבים כוס;פומלה:0.33;פטל כוס;פירות יער כוס;קיווי:2;קלמנטינות:2;קרמבולות:2;רימון:0.5;שזיפים:2;תאנים:2;תות שדה כוס;תמרים קטנים:2;תפוז;תפוח;שסק:4;תמר מג׳הול;חמוציות כפות:2;צימוקים כף;מנדרינה:2',
+k100:'וופלים:508;עוגת גבינה:309;גלידת פירות:132;עוגת בראוניז:409;מוס שוקולד:225;גלידת חלב:180;שוקולד חלב:520;רביולי:100',
+ku:'פנקייק עם סירופ:170;קסטה עגולה:295;כדור גלידה וניל:230;קצפת:80;בורקס גדול:376;משולש פיצה קטן:240;קרואסון גדול:400;מנה פלאפל:515;המבורגר רגיל:340;ג׳חנון:520'};
+SEED.c+=';פיתה מקמח מלא;לחמנייה 30 גרם:30;שקדי מרק כף;סולת כפות:2';
+SEED.h+=';חלב 3% חצי כוס:0.5;שמנת אלפרו 5% מל:100;גבינה טוסטי פרוסה;גבינה סימפוניה תשיעית כף;צהובה טוסטי טופו פרוסות:2;שמנת לבישול 10% כפות:6;שמנת לבישול 15% כפות:5;סלמון מעושן גרם:50;דג מלוח פרוסה גרם:30;ממרח חומוס כף שטוחה;פסטרמה דלת שומן פרוסות:4;משקה אקטימל 3%;קטניות חלבון גבינה:0.5;טונה חלבון גבינה קופסה:0.5;דג קטן מבושל גרם:80';
+SEED.m+=';פסטרמה לייט גרם:200;כנפיים:2;שיפודי לבבות:6;המבורגר טוסטר אובן;נקניקיות:3;מוצרים מוכנים 5%:2;קבב קציצה נקניקיות צמחיות:3;שניצל צמחי:1.5;שניצל תירס לייט:2;המבורגר טבעול לייט 5%:2;כבד עוף:3;קורקבנים גרם:200;פסטרמה רגילה גרם:130;סרדינים קופסה;טונה בשמן קופסה;סושי רולים:2;חומוס כפות שטוחות:3;טופו גרם:150;שבבי סויה יבשים גרם:60';
+SEED.f+=';ערמונים שומן:3';
+SEED.r+=';אננס יבש פרוסות:2;אננס מיובש עם סוכר:0.5;אננס משומר:0.5;חרובים:2;ליצי משומר:4;משמשים מיובשים:3;פאפאיה יבשה:0.25;פטיאיה:0.5;פסיפלורה:4;שורש זנגביל:2;שורש זנגביל קטן:4;שזיפים מיובשים:2;תאנה מיובשת;תות שדה מיובש גרם:20;תפוז סיני:6;טבעות תפוח מיובש:3;רסק תפוחים כוס:0.5;לפתן משומר כוס:0.5';
+SEED.z='פתי בר:2;עוגיות ללא סוכר:2;חטיף אנרגיה;מקופלת;פסק זמן;כיף כיף;שוקולד קטן;ביגלה קטן:10;במבה שקית;פופקורן ללא שמן כוסות:2;פופקורן עם שמן כוס;ביגלה שקית;ציפס קידס שקית;ירקות;סודה;קולה דיאט;ג׳לי לייט;דבש כפית;ריבה כפית;חלבון ביצה;תרכיז דיאט;קפה חלב כוס';
+function seed(){const o=[];for(const k of 'chmfr')SEED[k].split(';').forEach(s=>{const[n,per,al]=s.split(':');o.push({n,per:+per||1,al:al||'',p:{[k]:1}})});
+SEED.k100.split(';').forEach(s=>{const[n,v]=s.split(':');o.push({n,per:100,al:'',p:{},k100:+v})});
+SEED.ku.split(';').forEach(s=>{const[n,v]=s.split(':');o.push({n,per:1,al:'',p:{},ku:+v})});
+SEED.z.split(';').forEach(s=>{const[n,per]=s.split(':');o.push({n,per:+per||1,al:'',p:{}})});CATS.forEach(([k,n])=>o.push({n,per:1,al:'',p:{[k]:1}}));o.push({n:'משקה חלבון',per:1,al:'',p:{h:2.5}});return o}
+let S=load(),view='day',date=iso(new Date()),opn=null,ed=-1,flt='',M=null;
+function load(){try{const s=JSON.parse(localStorage.getItem('nut1'));if(s&&s.foods){if(s.v!==2){const have=new Set(s.foods.map(f=>f.n));seed().forEach(f=>{if(!have.has(f.n))s.foods.push(f)});s.v=2}return s}}catch(e){}return{v:2,goals:{c:5,h:5,m:1,f:4,r:3},wg:2,water:{},meals:[],foods:seed()}}
+function save(){try{localStorage.setItem('nut1',JSON.stringify(S))}catch(e){}}
+// ---- פענוח טקסט חופשי ----
+const UN=new Set('גרם גר כוס כוסות כף כפות כפית כפיות יחידה יחידות יח מנה מנות פרוסה פרוסות של עם'.split(' '));
+const NW={אחד:1,אחת:1,שתיים:2,שתי:2,שני:2,שניים:2,שלוש:3,שלושה:3,ארבע:4,ארבעה:4,חמש:5,חמישה:5,שש:6,שישה:6,חצי:.5,וחצי:.5,רבע:.25,שליש:1/3};
+const nw=w=>{w=w.replace(/['"׳״]/g,'');return w.length>3?w.replace(/(ות|ים|ה)$/,''):w};
+const toks=s=>s.replace(/(\d+)\/(\d+)/g,(m,a,b)=>' '+(a/b)+' ').replace(/(\d+(?:\.\d+)?)%/g,' p$1 ').replace(/[\/,;()+]/g,' ').split(/\s+/).filter(Boolean);
+function parse(text){let q=0,has=false,words=[];const gr=/גרם|גר(\s|$)/.test(text);
+for(const t of toks(text)){if(/^\d+(\.\d+)?$/.test(t)){q+=+t;has=true}else if(NW[t]!==undefined){q+=NW[t];has=true}else if(!UN.has(t))words.push(nw(t))}
+return{q,has,gr,words}}
+function match(words){let best=null,bs=0;if(!words.length)return null;
+for(const f of S.foods){const fn=[...new Set(toks(f.n).filter(t=>!UN.has(t)&&!/^\d/.test(t)).map(nw))],fa=toks(f.al||'').map(nw);
+const mn=fn.filter(w=>words.includes(w)).length,ma=fa.filter(w=>words.includes(w)).length;if(!mn&&!ma)continue;
+const sc=(mn*10+ma*4)-(fn.length-mn)+(mn===fn.length?3:0);if(sc>bs){bs=sc;best=f}}return best}
+function addText(){const t=$('inp').value.trim();if(!t)return;const pr=parse(t),f=match(pr.words);
+if(!f||(f.k100&&!pr.gr)){M={t,pr,f};R();return}commit(t,f,pr);$('inp')&&$('inp').focus()}
+function commit(t,f,pr){const fac=pr.has?pr.q/f.per:1,p={};for(const k in f.p||{})p[k]=r2(f.p[k]*fac);let kc=0;
+if(f.k100)kc=Math.round(f.k100*pr.q/100);else if(f.ku)kc=Math.round(f.ku*fac);
+S.meals.push({id:Date.now()+Math.random(),date,text:t,name:f.n,p,kcal:kc});save();R()}
+function saveM(){if(M.f){const g=+$('m_g').value;if(!g)return;commit(M.t,M.f,{q:g,has:true,gr:true});M=null;R();return}
+const p={};CATS.forEach(([k])=>{const v=+$('m_'+k).value;if(v)p[k]=v});const kc=+$('m_k').value||0,n=$('m_n').value.trim()||M.t;
+S.meals.push({id:Date.now()+Math.random(),date,text:M.t,name:n,p,kcal:kc});
+if($('m_s').checked)S.foods.push({n,per:M.pr.has?M.pr.q:1,al:'',p,...(kc?{ku:kc}:{})});M=null;save();R()}
+function delMeal(id){S.meals=S.meals.filter(m=>m.id!==id);save();R()}
+function weekAdd(k){S.meals.push({id:Date.now()+Math.random(),date,text:'חלק ממנה מותרת',name:'חלק ממנה מותרת',p:{},kcal:k});save();R()}
+// ---- חישובים ----
+function tot(ms){const t={c:0,h:0,m:0,f:0,r:0};ms.forEach(m=>{for(const k in m.p)t[k]+=m.p[k]});return t}
+function wk(d){const a=new Date(d+'T12:00');a.setDate(a.getDate()-a.getDay());const b=new Date(a);b.setDate(b.getDate()+6);const s=iso(a),e=iso(b);
+return S.meals.filter(m=>m.date>=s&&m.date<=e).reduce((x,m)=>x+(m.kcal||0),0)}
+function chips(p){return CATS.filter(([k])=>p[k]).map(([k,n])=>`<span class="chip" style="background:${COL[k]}">${n} ${r2(p[k])}</span>`).join('')}
+function entry(m){return`<div class="e"><span>${esc(m.text)}${m.name!==m.text?` <small class="mu">(${esc(m.name)})</small>`:''}<br>${chips(m.p)}${!Object.keys(m.p).length&&!m.kcal?'<span class="chip" style="background:#999">חופשי / ללא מנות</span>':''}${m.kcal?`<span class="chip" style="background:#777">${m.kcal} קל׳</span>`:''}</span><button class="x" onclick="delMeal(${m.id})">✕</button></div>`}
+// ---- תצוגות ----
+function day(){const ms=S.meals.filter(m=>m.date===date),t=tot(ms),w=S.water[date]||0,wc=wk(date);
+let h=`<div class="row"><input type="date" value="${date}" onchange="date=this.value;opn=null;R()"></div>
+<div class="add"><input id="inp" placeholder="מה אכלת? למשל: 2 פיתות קלות" onkeydown="if(event.key==='Enter')addText()"><button onclick="addText()">הוסף</button></div><div class="grid">`;
+h+=CATS.map(([k,n])=>{const g=S.goals[k],e=r2(t[k]),l=r2(g-e);return`<div class="cat ${opn===k?'on':''}" style="--c:${COL[k]}" onclick="opn=opn==='${k}'?null:'${k}';R()"><b>${n}</b><div class="big">${l>=0?l:'+'+(-l)}</div><small>${l>=0?'נשאר':'חריגה'} · ${e}/${g}</small><i style="width:${Math.min(100,e/g*100)}%"></i></div>`}).join('')+'</div>';
+if(opn){const n=CATS.find(c=>c[0]===opn)[1],l=ms.filter(m=>m.p[opn]);h+=`<div class="card"><h3>${n} — מה אכלתי היום</h3>${l.map(m=>`<div class="e"><span>${esc(m.text)}</span><b>${r2(m.p[opn])}</b></div>`).join('')||'<span class="mu">עוד לא אכלת מהקטגוריה</span>'}</div>`}
+const left=CATS.filter(([k])=>S.goals[k]-t[k]>0.001).map(([k,n])=>r2(S.goals[k]-t[k])+' '+n).join(' · ');
+h+=`<div class="card"><h3>נשאר לאכול היום</h3>${left||'סיימת את כל המנות 🎉'}</div>`;
+h+=`<div class="card"><h3>מנה מותרת שבועית (עד 600 קלוריות)</h3><div class="bar"><div style="width:${Math.min(100,wc/6)}%;${wc>600?'background:var(--bad)':''}"></div></div><div class="mu">${wc} / 600 קל׳ · נשאר ${Math.max(0,600-wc)}</div>
+<div class="row" style="margin-top:8px">אכלתי חלק:<button class="g" onclick="weekAdd(150)">¼ (150)</button><button class="g" onclick="weekAdd(300)">½ (300)</button><button class="g" onclick="weekAdd(450)">¾ (450)</button><input id="wk" type="number" placeholder="קל׳" style="width:80px"><button onclick="+$('wk').value&&weekAdd(+$('wk').value)">הוסף</button></div><div class="mu">אפשר גם לכתוב למעלה, למשל: וופלים 150 גרם — הקלוריות יחושבו לבד.</div></div>`;
+h+=`<div class="card"><h3>💧 מים: ${r2(w)} / ${S.wg} ליטר</h3><div class="bar"><div style="width:${Math.min(100,w/S.wg*100)}%"></div></div><div class="row" style="margin-top:8px"><button onclick="wat(.25)">+0.25</button><button onclick="wat(.5)">+0.5</button><button onclick="wat(1)">+1</button><button class="g" onclick="wat(-.25)">−0.25</button></div></div>`;
+h+=`<div class="card"><h3>מה אכלתי (${date})</h3>${ms.map(entry).join('')||'<span class="mu">עוד לא נרשם כלום</span>'}</div>`;return h}
+function inf(){const c=(t,b)=>`<div class="card"><h3>${t}</h3><div class="mu" style="color:var(--tx)">${b}</div></div>`;return c('הערות חשובות','מנת בשר 150 גרם לפני בישול = 100 גרם אחרי בישול. אפשר להמיר חלבון בשר ב-2.5 חלבוני גבינה. מנת דג: 200 גרם לפני בישול = 150 גרם אחרי. דגים יכולים להיות חלבון בשר או גבינה, לפי הכמות. קטניות יכולות להיות פחמימה או חלבון, ובכמות סבירה הן גם חינמיות. 1.5 כוס קטניות (אפונה, עדשים, שעועית יבשה, חומוס, קינואה, פולי סויה), 6 כדורי פלאפל אפויים, 3 כפות חומוס שטוחות, 150 גרם טופו ו-60 גרם שבבי סויה יבשים שווים לחלבון בשר. קטניות יש לרשום כך: קטניות מבושלות (פחמימה), קטניות חלבון גבינה, או קטניות (חלבון בשר).')
++c('ירקות חופשיים','אספרגוס, אפונה סינית, ארטישוק, בצל יבש, ברוקולי, גזר גמדי/גזר, גמבה, דלעת, חילבה (ללא שמן), חסה, חציל, כוסברה, כרוב לבן/סגול, כרובית, כרישה, לבבות דקל, לפת, מלפפונים, נבטים סינים, סלרי, עגבנייה/שרי/חצי כוס מיץ עגבניות, פטרוזיליה, פטריות, פלפלים צבעים שונים, צנון/צנונית, קולורבי, קישוא, אפונה סינית, עלי בייבי, שום, שעועית ירוקה/צהובה, שומר, תירס גמדי, תרד, תרד, חמוצים כגון מלפפונים, כרובית, לפת במלח או חומץ.<br><b>שימו לב:</b> 1/2 דלורית קטנה, 1/2 כוס אפונה ירוקה ו-1 סלק נחשבים לפחמימה. סלק קטן ביום הוא חינמי.')
++c('מאכלים חינמיים','תיבול: פטרוזיליה, שמיר, שום, כוסברה, נענע, אבקת מרק. רטבים (בשימוש מוגבל): חומץ, רוטב סויה, קטשופ, רוטב צ׳ילי, רוטב טריאקי, רוטב ברביקיו. ממתיקים מלאכותיים, מיץ לימון, שימורי פטריות/שעועית ירוקה/תירס גמדי, שלגונים דלי קלוריות ללא סוכר עד 12 קלוריות, ג׳לי לייט תות/אננס של אסם, כפית דבש/ריבה אחת ביום, חלבון ביצה, תרכיז דיאט, סודה, קולה דיאט, 4 כוסות קפה ביום מחלב 1% שומן.')
++c('מתוקים — אחד בלבד עד פעם ביום','2 פתי בר, 2 עוגיות ללא סוכר, חטיף אנרגיה עד 100 קלוריות, 3/4 כוס ברנפלקס/קראנצים/קורנפלקס ללא סוכר, 2 כפות גרנולה ללא תוספת סוכר, מקופלת, פסק זמן או כיף כיף, כל שוקולד עד 100 קלוריות.')
++c('חטיפים — עד 3 פעמים בשבוע','10 יחידות ביגלה קטן, שקית במבה קטנה 15 גרם, 2 כוסות פופקורן מוכן ללא שמן, 1 כוס פופקורן עם שמן, שקית ביגלה 99 קלוריות, שקית ציפס קידס.')
++c('גלידות ומעדנים','כוס גלידה דיאט 2%-5% שומן ללא סוכר, שלגון גלידה דיאט עד 80 קלוריות (פעם ביום), מיני טילון עד 80 קלוריות (פעם ביום). אלה נרשמים כחלבון גבינה.')
++c('מנה מותרת (שבועית)','המנה המותרת אינה גורעת מקצב הירידה אלא נותנת כוח ומוטיבציה להמשיך. מתכננים מראש, שומרים ליום מיוחד, אוכלים לאט, לא מחלקים את המנה, ואל תחשבו מעידות כמנה מותרת. הערך הקלורי הוא 600 קלוריות ולא יותר. כדאי לצרף אותה לארוחה הגדולה של היום.<br>קלוריות ל-100 גרם: וופלים 508, עוגת גבינה 309, גלידת פירות 132, בראוניז 409, מוס שוקולד 225, גלידת חלב 180, שוקולד חלב 520, רביולי 100.<br>דוגמאות: פנקייק עם סירופ 170, קסטה 295, כדור גלידה וניל 230, קצפת 80, בורקס גדול 376, משולש פיצה קטן 240, קרואסון גדול 400, מנת פלאפל 515, המבורגר 340, 2 ג׳חנון 520.')}
+function wat(x){S.water[date]=Math.max(0,r2((S.water[date]||0)+x));save();R()}
+function jr(){let h='<div class="mu">30 הימים האחרונים</div>';for(let i=0;i<30;i++){const d=new Date();d.setDate(d.getDate()-i);const k=iso(d),ms=S.meals.filter(m=>m.date===k),w=S.water[k]||0;if(!ms.length&&!w)continue;const t=tot(ms);
+h+=`<details><summary><b>${d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})}</b> · 💧${r2(w)}L<br>${CATS.map(([c,n])=>`<span class="chip" style="background:${COL[c]}">${n} ${r2(t[c])}/${S.goals[c]}</span>`).join('')}</summary>${ms.map(entry).join('')}</details>`}return h}
+function foods(){const f=ed>=0?(S.foods[ed]||{}):{},p=f.p||{};const inp=(id,l,v,t)=>`<label>${l}<input id="${id}" ${t?'':'type="number" step="any"'} value="${v??''}"></label>`;
+let h=`<div class="card"><h3>מנות יומיות</h3><div class="fg">${CATS.map(([k,n])=>inp('g_'+k,n,S.goals[k])).join('')}${inp('g_w','מים (ליטר)',S.wg)}</div><button style="margin-top:8px" onclick="saveG()">שמור</button></div>
+<div class="card"><h3>${ed>=0?'עריכת מאכל':'הוספת מאכל / הגדרת מנה'}</h3><div class="mu">למשל: "משקה חלבון" ← חלבון גבינה 2.5. "כמות למנה" = הכמות (במילים של השם) ששווה למנות שמוגדרות.</div><div class="fg" style="margin-top:6px">${inp('e_n','שם',esc(f.n||''),1)}${inp('e_a','מילים נוספות',esc(f.al||''),1)}${inp('e_per','כמות למנה',f.per??1)}${CATS.map(([k,n])=>inp('e_'+k,n,p[k])).join('')}${inp('e_ku','קלוריות למנה',f.ku)}${inp('e_k1','קלוריות ל-100 גרם',f.k100)}</div>
+<div class="row" style="margin-top:8px"><button onclick="saveF()">${ed>=0?'עדכן':'הוסף'}</button>${ed>=0?'<button class="g" onclick="ed=-1;R()">בטל</button>':''}</div></div>
+<div class="card"><h3>רשימת מאכלים (${S.foods.length})</h3><input placeholder="סינון…" value="${esc(flt)}" oninput="flt=this.value;fl()" style="width:100%"><div id="fl"></div></div>`;return h}
+function fl(){const q=flt.trim();$('fl').innerHTML=S.foods.map((f,i)=>[f,i]).filter(([f])=>!q||(f.n+' '+f.al).includes(q)).slice(0,60).map(([f,i])=>`<div class="e"><span>${esc(f.n)}<br>${chips(f.p||{})}${f.k100?`<span class="chip" style="background:#777">${f.k100}/100ג׳</span>`:''}${f.ku?`<span class="chip" style="background:#777">${f.ku} קל׳</span>`:''}</span><button class="g" onclick="ed=${i};R();scrollTo(0,0)">ערוך</button><button class="x" onclick="if(confirm('למחוק?')){S.foods.splice(${i},1);ed=-1;save();R()}">✕</button></div>`).join('')}
+function saveG(){CATS.forEach(([k])=>S.goals[k]=+$('g_'+k).value||0);S.wg=+$('g_w').value||2;save();R()}
+function saveF(){const n=$('e_n').value.trim();if(!n)return;const p={};CATS.forEach(([k])=>{const v=+$('e_'+k).value;if(v)p[k]=v});
+const o={n,al:$('e_a').value,per:+$('e_per').value||1,p};if(+$('e_ku').value)o.ku=+$('e_ku').value;if(+$('e_k1').value)o.k100=+$('e_k1').value;
+if(ed>=0)S.foods[ed]=o;else S.foods.unshift(o);ed=-1;save();R()}
+function modal(){if(!M)return'';let b;
+if(M.f)b=`<h3>${esc(M.f.n)}</h3><p>כמה גרם אכלת? (${M.f.k100} קל׳ ל-100 גרם)</p><input id="m_g" type="number" style="width:100%" value="${M.pr.has?M.pr.q:''}">`;
+else b=`<h3>לא מצאתי "${esc(M.t)}"</h3><p class="mu">כמה מנות זה שווה? אפשר לשמור כמאכל חדש.</p><label class="mu">שם<input id="m_n" style="width:100%" value="${esc(M.pr.words.join(' '))}"></label><div class="fg">${CATS.map(([k,n])=>`<label>${n}<input id="m_${k}" type="number" step="any"></label>`).join('')}<label>קלוריות (מנה מותרת)<input id="m_k" type="number"></label></div><label class="row"><input id="m_s" type="checkbox" checked style="width:auto"> שמור במאכלים</label>`;
+return`<div class="ov"><div class="card">${b}<div class="row" style="margin-top:10px"><button onclick="saveM()">אישור</button><button class="g" onclick="M=null;R()">ביטול</button></div></div></div>`}
+function R(){$('tabs').innerHTML=[['day','היום'],['jr','יומן'],['fd','מאכלים והגדרות'],['inf','מידע']].map(([k,n])=>`<button class="${view===k?'on':''}" onclick="view='${k}';R()">${n}</button>`).join('');
+$('app').innerHTML=view==='day'?day():view==='jr'?jr():view==='inf'?inf():foods();$('mdl').innerHTML=modal();if(view==='fd')fl()}
+R();
+</script></body></html>
