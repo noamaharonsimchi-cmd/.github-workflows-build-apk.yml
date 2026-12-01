@@ -1,18 +1,37 @@
-# תזונה יומית – פרויקט Android
+name: Build Android APK
 
-הפרויקט עוטף את קובץ ה-HTML המקורי באפליקציית Android מסוג WebView.
-הנתונים נשמרים מקומית באמצעות localStorage של הדפדפן המוטמע; אין צורך בחיבור לאינטרנט.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
 
-## בניית APK ב-Android Studio
-1. פתחו את התיקייה הזו ב-Android Studio.
-2. ודאו שמותקנים Android SDK Platform 35 ו-JDK 17.
-3. בחרו Build > Build Bundle(s) / APK(s) > Build APK(s).
-4. קובץ ה-APK יופיע בנתיב:
-   `app/build/outputs/apk/debug/app-debug.apk`
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-## בנייה אוטומטית ב-GitHub
-אפשר להעלות את הפרויקט למאגר GitHub ולהפעיל את הפעולה
-Actions > Build Android APK > Run workflow.
-ה-APK יישמר כ-artifact להורדה.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-הערה: זהו APK מסוג debug להתקנה אישית. להפצה בחנות Google Play יש ליצור חתימת release.
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Install required SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: gradle assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nutrition-daily-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
